@@ -61,7 +61,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // =========================================================================
 
 /**
- * Builds the custom menu when you open the Google Sheet.
+- Builds the custom menu when you open the Google Sheet.
  */
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -71,7 +71,7 @@ function onOpen() {
 }
 
 /**
- * Opens the input dialog asking the manager which slot became available.
+- Opens the input dialog asking the manager which slot became available.
  */
 function showSosDialog() {
   const ui = SpreadsheetApp.getUi();
@@ -92,7 +92,7 @@ function showSosDialog() {
 }
 
 /**
- * Fetches emails from the SOS List and sends one BCC email to everyone.
+- Fetches emails from the SOS List and sends one BCC email to everyone.
  */
 function sendSosAlert(slotDetails) {
   const ui = SpreadsheetApp.getUi();
@@ -143,8 +143,8 @@ function sendSosAlert(slotDetails) {
 // =========================================================================
 
 /**
- * Triggers when someone visits the Web App URL.
- * Loads the application form, or handles the "Accept" link from the admin email.
+- Triggers when someone visits the Web App URL.
+- Loads the application form, or handles the "Accept" link from the admin email.
  */
 function doGet(e) {
   const params = (e && e.parameter) || {};
@@ -173,8 +173,8 @@ function doGet(e) {
 // =========================================================================
 
 /**
- * Scans the calendar for free "Slot" events and skips blocked days.
- * Used by the frontend to build the slot cards.
+- Scans the calendar for free "Slot" events and skips blocked days.
+- Used by the frontend to build the slot cards.
  */
 function getAvailableSlots() {
   const calendar = getCalendar();
@@ -221,8 +221,8 @@ function getAvailableSlots() {
 }
 
 /**
- * Returns the free placeholder event that starts exactly at startMs,
- * or null if that slot is no longer bookable (taken, blocked, deleted, out of range).
+- Returns the free placeholder event that starts exactly at startMs,
+- or null if that slot is no longer bookable (taken, blocked, deleted, out of range).
  */
 function findBookableSlot(calendar, startMs) {
   const now = Date.now();
@@ -261,8 +261,8 @@ function findBookableSlot(calendar, startMs) {
 // =========================================================================
 
 /**
- * Triggers when a DJ submits the application form.
- * Returns { ok: true } or { ok: false, error: '...', slotTaken?: true }.
+- Triggers when a DJ submits the application form.
+- Returns { ok: true } or { ok: false, error: '...', slotTaken?: true }.
  */
 function submitApplication(formObject) {
   const check = validateApplication(formObject);
@@ -337,7 +337,7 @@ function submitApplication(formObject) {
 }
 
 /**
- * Server-side validation – never trust what the browser sends.
+- Server-side validation – never trust what the browser sends.
  */
 function validateApplication(input) {
   const f = input || {};
@@ -367,7 +367,7 @@ function validateApplication(input) {
 }
 
 /**
- * Text stored in the calendar event. The "Email:" line is used by the DJ Schedule Checker.
+- Text stored in the calendar event. The "Email:" line is used by the DJ Schedule Checker.
  */
 function buildEventDescription(app) {
   return `NEW SHOW APPLICATION
@@ -389,10 +389,10 @@ ${app.other || 'None'}`;
 }
 
 /**
- * Adds someone to the shared mailing list.
- * Columns: Email | Name | DJ Alias | Source | Added on
- * If the address is already on the list, nothing is duplicated –
- * only empty Name / DJ Alias cells are filled in.
+- Adds someone to the shared mailing list.
+- Columns: Email | Name | DJ Alias | Source | Added on
+- If the address is already on the list, nothing is duplicated –
+- only empty Name / DJ Alias cells are filled in.
  */
 function addToMailingList(entry) {
   try {
@@ -423,7 +423,7 @@ function addToMailingList(entry) {
 }
 
 /**
- * Adds the applicant to the local SOS list (no duplicates).
+- Adds the applicant to the local SOS list (no duplicates).
  */
 function addToSosList(app) {
   try {
@@ -441,7 +441,7 @@ function addToSosList(app) {
 }
 
 /**
- * Notification email to station management. Every applicant value is HTML-escaped.
+- Notification email to station management. Every applicant value is HTML-escaped.
  */
 function sendAdminNotification(app, slotLabel, token) {
   const e = escapeHtml;
@@ -484,12 +484,22 @@ function sendAdminNotification(app, slotLabel, token) {
 </div>
   `;
 
-  MailApp.sendEmail({
-    to: ADMIN_EMAIL,
-    cc: Session.getEffectiveUser().getEmail(), // the script owner – see "Google Groups Email Trick" in the manual
-    subject: `New Application: ${displayName} for ${slotLabel}`,
+  const subject = `New Application: ${displayName} for ${slotLabel}`;
+  const plainBody = `New Show Application from ${displayName} for ${slotLabel}. Please view this email in HTML mode to use the Accept/Decline buttons.`;
+
+  // Send via GmailApp using SENDER_ALIAS (works even when ADMIN_EMAIL forwards to the script owner)
+  GmailApp.sendEmail(ADMIN_EMAIL, subject, plainBody, {
+    from: SENDER_ALIAS,
+    replyTo: app.email,
     htmlBody: htmlBody
   });
+
+  // Ensure the thread appears in the inbox if Gmail suppresses self-delivered group emails
+  Utilities.sleep(1500);
+  const threads = GmailApp.search(`subject:"${subject}"`, 0, 1);
+  if (threads.length > 0) {
+    threads[0].moveToInbox();
+  }
 }
 
 
@@ -498,9 +508,9 @@ function sendAdminNotification(app, slotLabel, token) {
 // =========================================================================
 
 /**
- * The accept link only carries a random token. All data (email, name, slot,
- * calendar event) is read from the sheet, so nobody can forge a link that
- * sends emails to arbitrary addresses.
+- The accept link only carries a random token. All data (email, name, slot,
+- calendar event) is read from the sheet, so nobody can forge a link that
+- sends emails to arbitrary addresses.
  */
 function handleShowAccept(token) {
   if (!isValidToken(token)) {
@@ -572,9 +582,9 @@ function handleShowAccept(token) {
 // =========================================================================
 
 /**
- * Updates the color of the all-day Broadcast Day event (Sendetag).
- * Yellow = something pending, Lavender = all slots confirmed (hosts needed).
- * A Sendetag that is already green (hosts confirmed manually) is never downgraded.
+- Updates the color of the all-day Broadcast Day event (Sendetag).
+- Yellow = something pending, Lavender = all slots confirmed (hosts needed).
+- A Sendetag that is already green (hosts confirmed manually) is never downgraded.
  */
 function updateSendetagStatus(calendar, date) {
   try {
@@ -628,8 +638,8 @@ function isBroadcastDayTitle(title) {
 }
 
 /**
- * A free placeholder: the title contains "slot" AND it is not yellow/green.
- * The color check means a DJ alias like "Slotmachine" is never mistaken for a free slot.
+- A free placeholder: the title contains "slot" AND it is not yellow/green.
+- The color check means a DJ alias like "Slotmachine" is never mistaken for a free slot.
  */
 function isFreeSlotEvent(event) {
   const bookedColors = [COLOR_YELLOW, COLOR_GREEN, COLOR_GREEN_ALT];
@@ -665,7 +675,7 @@ function getApplicationsSheet() {
 }
 
 /**
- * Makes sure columns 15-17 exist and have a header (only fills empty header cells).
+- Makes sure columns 15-17 exist and have a header (only fills empty header cells).
  */
 function ensureScriptHeaders(sheet) {
   if (sheet.getMaxColumns() < COL.TOKEN) {
@@ -679,8 +689,8 @@ function ensureScriptHeaders(sheet) {
 }
 
 /**
- * Finds the row (>= 2) whose token column matches exactly. Returns 0 if not found.
- * Works even if rows were sorted or deleted in the meantime.
+- Finds the row (>= 2) whose token column matches exactly. Returns 0 if not found.
+- Works even if rows were sorted or deleted in the meantime.
  */
 function findRowByToken(sheet, column, token) {
   const lastRow = sheet.getLastRow();
@@ -723,8 +733,8 @@ function escapeHtml(value) {
 }
 
 /**
- * Prevents formula injection: text starting with = + - @ is stored as plain text
- * (also keeps phone numbers like "+49 ..." from being read as a formula).
+- Prevents formula injection: text starting with = + - @ is stored as plain text
+- (also keeps phone numbers like "+49 ..." from being read as a formula).
  */
 function toSafeCell(value) {
   if (typeof value !== 'string') return value;
