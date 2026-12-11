@@ -58,8 +58,8 @@ const STATUS_PDF_SENT = 'PDF sent (Waiting for signature)';
 // =========================================================================
 
 /**
- * Triggers when someone visits the Web App URL.
- * Loads the application form, or handles the "Accept" link from the admin email.
+- Triggers when someone visits the Web App URL.
+- Loads the application form, or handles the "Accept" link from the admin email.
  */
 function doGet(e) {
   const params = (e && e.parameter) || {};
@@ -89,8 +89,8 @@ function doGet(e) {
 // =========================================================================
 
 /**
- * Triggers when someone submits the supporting membership form.
- * Returns { ok: true } or { ok: false, error: '...' }.
+- Triggers when someone submits the supporting membership form.
+- Returns { ok: true } or { ok: false, error: '...' }.
  */
 function submitMembership(input) {
   try {
@@ -166,7 +166,7 @@ function submitMembership(input) {
 }
 
 /**
- * Server-side validation – never trust what the browser sends.
+- Server-side validation – never trust what the browser sends.
  */
 function validateMembership(input) {
   const f = input || {};
@@ -211,10 +211,10 @@ function validateMembership(input) {
 }
 
 /**
- * Adds someone to the shared mailing list.
- * Columns: Email | Name | DJ Alias | Source | Added on
- * If the address is already on the list, nothing is duplicated –
- * only empty Name / DJ Alias cells are filled in.
+- Adds someone to the shared mailing list.
+- Columns: Email | Name | DJ Alias | Source | Added on
+- If the address is already on the list, nothing is duplicated –
+- only empty Name / DJ Alias cells are filled in.
  */
 function addToMailingList(entry) {
   try {
@@ -245,7 +245,7 @@ function addToMailingList(entry) {
 }
 
 /**
- * Notification email to the board (veto phase). Every applicant value is HTML-escaped.
+- Notification email to the board (veto phase). Every applicant value is HTML-escaped.
  */
 function sendAdminNotification(n, rowNumber, token) {
   const e = escapeHtml;
@@ -275,11 +275,21 @@ function sendAdminNotification(n, rowNumber, token) {
   `;
 
   const subject = `New Application: ${n.firstName} ${n.lastName}`.replace(/[\r\n]+/g, ' ');
-  GmailApp.sendEmail(ADMIN_EMAIL, subject, '', {
+  const plainBody = `New Supporting Member Application from ${displayName}. Please view this email in HTML mode to use the Accept/Veto buttons.`;
+
+  // Send via GmailApp using SENDER_ALIAS (works even when ADMIN_EMAIL forwards to the script owner)
+  GmailApp.sendEmail(ADMIN_EMAIL, subject, plainBody, {
     htmlBody: adminBody,
     from: SENDER_ALIAS,
-    cc: Session.getEffectiveUser().getEmail() // the script owner – see "Google Groups Email Trick" in the manual
+    replyTo: n.email
   });
+
+  // Ensure the thread appears in the inbox if Gmail suppresses self-delivered group emails
+  Utilities.sleep(1500);
+  const threads = GmailApp.search(`subject:"${subject}"`, 0, 1);
+  if (threads.length > 0) {
+    threads[0].moveToInbox();
+  }
 }
 
 
@@ -288,10 +298,10 @@ function sendAdminNotification(n, rowNumber, token) {
 // =========================================================================
 
 /**
- * Triggers when the board clicks "Accept & Send PDF".
- * The link only carries a random token; all data is read from the sheet.
- * Only applications with status "Pending Veto" are processed, so a second
- * click never sends the PDF twice.
+- Triggers when the board clicks "Accept & Send PDF".
+- The link only carries a random token; all data is read from the sheet.
+- Only applications with status "Pending Veto" are processed, so a second
+- click never sends the PDF twice.
  */
 function handleAccept(token) {
   if (!isValidToken(token)) {
@@ -332,10 +342,10 @@ function handleAccept(token) {
       Fantastic news! We have reviewed your application and are thrilled to welcome you as a supporting member of ${escapeHtml(LEGAL_NAME)}.<br><br>
       To complete the process and activate your SEPA mandate, we just need your signature.<br><br>
       <strong>Next steps:</strong><br>
-      1. Attached to this email, you will find our statutes and privacy policy (DSGVO). Please read through them.<br>
-      2. Open the attached, pre-filled membership application.<br>
-      3. Manually or digitally check the missing boxes for the statutes, DSGVO and the SEPA direct debit mandate on the application.<br>
-      4. Sign the document (signature of the account holder) and simply reply to this email with the signed PDF.<br><br>
+1. Attached to this email, you will find our statutes and privacy policy (DSGVO). Please read through them.<br>
+2. Open the attached, pre-filled membership application.<br>
+3. Manually or digitally check the missing boxes for the statutes, DSGVO and the SEPA direct debit mandate on the application.<br>
+4. Sign the document (signature of the account holder) and simply reply to this email with the signed PDF.<br><br>
       As soon as we receive the PDF, you are officially on board!<br><br>
       Best,<br>
       ${escapeHtml(STATION_NAME)} Team
@@ -422,12 +432,12 @@ function rowToMember(values) {
 // =========================================================================
 
 /**
- * Run this ONCE manually in the Apps Script editor after deploying the update
- * (select the function at the top, then click "Run").
+- Run this ONCE manually in the Apps Script editor after deploying the update
+- (select the function at the top, then click "Run").
  *
- * For every application that is still "Pending Veto", the board gets a new
- * notification email with a secure Accept button. Old links stop working.
- * Can also be used later if a notification email ever got lost.
+- For every application that is still "Pending Veto", the board gets a new
+- notification email with a secure Accept button. Old links stop working.
+- Can also be used later if a notification email ever got lost.
  */
 function resendPendingNotifications() {
   const baseUrl = getWebAppUrl();
